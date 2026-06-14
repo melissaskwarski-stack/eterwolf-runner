@@ -1,0 +1,492 @@
+{
+  "song": "desert-code-in-d",
+  "title": "Desert Code (In D)",
+  "bpm": 130.8,
+  "pixelsPerSecond": 430,
+  "duration": 171.6,
+  "world": "desert-sunset",
+  "graceSeconds": 9.0,
+  "obstacles": [
+    {
+      "time": 9.5,
+      "type": "spike"
+    },
+    {
+      "time": 12.0,
+      "type": "spike"
+    },
+    {
+      "time": 14.5,
+      "type": "spike"
+    },
+    {
+      "time": 16.171,
+      "type": "spike"
+    },
+    {
+      "time": 18.016,
+      "type": "spike"
+    },
+    {
+      "time": 19.872,
+      "type": "spike"
+    },
+    {
+      "time": 21.717,
+      "type": "spike"
+    },
+    {
+      "time": 23.563,
+      "type": "spike"
+    },
+    {
+      "time": 25.408,
+      "type": "spike"
+    },
+    {
+      "time": 27.253,
+      "type": "spike"
+    },
+    {
+      "time": 29.099,
+      "type": "spike"
+    },
+    {
+      "time": 30.944,
+      "type": "spike"
+    },
+    {
+      "time": 32.789,
+      "type": "spike"
+    },
+    {
+      "time": 34.635,
+      "type": "spike"
+    },
+    {
+      "time": 36.48,
+      "type": "spike"
+    },
+    {
+      "time": 38.325,
+      "type": "spike"
+    },
+    {
+      "time": 40.171,
+      "type": "spike"
+    },
+    {
+      "time": 42.016,
+      "type": "spike"
+    },
+    {
+      "time": 43.872,
+      "type": "spike"
+    },
+    {
+      "time": 44.331,
+      "type": "spike"
+    },
+    {
+      "time": 46.165,
+      "type": "spike"
+    },
+    {
+      "time": 48.011,
+      "type": "spike"
+    },
+    {
+      "time": 49.856,
+      "type": "spike"
+    },
+    {
+      "time": 51.712,
+      "type": "spike"
+    },
+    {
+      "time": 53.547,
+      "type": "spike"
+    },
+    {
+      "time": 55.392,
+      "type": "spike"
+    },
+    {
+      "time": 57.248,
+      "type": "spike"
+    },
+    {
+      "time": 58.0,
+      "type": "spike"
+    },
+    {
+      "time": 58.46,
+      "type": "spike"
+    },
+    {
+      "time": 59.104,
+      "type": "spike"
+    },
+    {
+      "time": 60.939,
+      "type": "spike"
+    },
+    {
+      "time": 62.784,
+      "type": "spike"
+    },
+    {
+      "time": 64.629,
+      "type": "spike"
+    },
+    {
+      "time": 66.0,
+      "type": "spike"
+    },
+    {
+      "time": 66.46,
+      "type": "spike"
+    },
+    {
+      "time": 68.32,
+      "type": "spike"
+    },
+    {
+      "time": 70.165,
+      "type": "spike"
+    },
+    {
+      "time": 78.0,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 84.0,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 88.171,
+      "type": "spike"
+    },
+    {
+      "time": 89.088,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 90.005,
+      "type": "spike"
+    },
+    {
+      "time": 90.933,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 91.851,
+      "type": "spike"
+    },
+    {
+      "time": 92.779,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 93.696,
+      "type": "spike"
+    },
+    {
+      "time": 94.624,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 95.552,
+      "type": "spike"
+    },
+    {
+      "time": 96.469,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 97.397,
+      "type": "spike"
+    },
+    {
+      "time": 98.315,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 99.243,
+      "type": "spike"
+    },
+    {
+      "time": 100.16,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 101.088,
+      "type": "spike"
+    },
+    {
+      "time": 102.005,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 102.933,
+      "type": "spike"
+    },
+    {
+      "time": 103.861,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 104.779,
+      "type": "spike"
+    },
+    {
+      "time": 105.696,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 106.624,
+      "type": "spike"
+    },
+    {
+      "time": 107.541,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 108.0,
+      "type": "spike"
+    },
+    {
+      "time": 108.46,
+      "type": "spike"
+    },
+    {
+      "time": 109.397,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 110.315,
+      "type": "spike"
+    },
+    {
+      "time": 111.243,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 112.16,
+      "type": "spike"
+    },
+    {
+      "time": 113.088,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 114.005,
+      "type": "spike"
+    },
+    {
+      "time": 114.933,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 115.851,
+      "type": "spike"
+    },
+    {
+      "time": 122.0,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 126.0,
+      "type": "gap",
+      "width": 1
+    },
+    {
+      "time": 128.309,
+      "type": "spike"
+    },
+    {
+      "time": 129.227,
+      "type": "spike"
+    },
+    {
+      "time": 130.155,
+      "type": "spike"
+    },
+    {
+      "time": 131.072,
+      "type": "spike"
+    },
+    {
+      "time": 132.0,
+      "type": "spike"
+    },
+    {
+      "time": 132.917,
+      "type": "spike"
+    },
+    {
+      "time": 133.835,
+      "type": "spike"
+    },
+    {
+      "time": 134.763,
+      "type": "spike"
+    },
+    {
+      "time": 135.691,
+      "type": "spike"
+    },
+    {
+      "time": 136.608,
+      "type": "spike"
+    },
+    {
+      "time": 137.536,
+      "type": "spike"
+    },
+    {
+      "time": 140.0,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 140.9,
+      "type": "block",
+      "height": 2
+    },
+    {
+      "time": 141.8,
+      "type": "block",
+      "height": 3
+    },
+    {
+      "time": 143.072,
+      "type": "spike"
+    },
+    {
+      "time": 143.989,
+      "type": "spike"
+    },
+    {
+      "time": 144.917,
+      "type": "spike"
+    },
+    {
+      "time": 145.835,
+      "type": "spike"
+    },
+    {
+      "time": 146.773,
+      "type": "spike"
+    },
+    {
+      "time": 147.68,
+      "type": "spike"
+    },
+    {
+      "time": 148.597,
+      "type": "spike"
+    },
+    {
+      "time": 149.525,
+      "type": "spike"
+    },
+    {
+      "time": 150.0,
+      "type": "spike"
+    },
+    {
+      "time": 150.443,
+      "type": "spike"
+    },
+    {
+      "time": 150.92,
+      "type": "spike"
+    },
+    {
+      "time": 151.371,
+      "type": "spike"
+    },
+    {
+      "time": 152.288,
+      "type": "spike"
+    },
+    {
+      "time": 153.216,
+      "type": "spike"
+    },
+    {
+      "time": 156.0,
+      "type": "block",
+      "height": 1
+    },
+    {
+      "time": 156.9,
+      "type": "block",
+      "height": 2
+    },
+    {
+      "time": 157.8,
+      "type": "block",
+      "height": 3
+    },
+    {
+      "time": 159.669,
+      "type": "spike"
+    },
+    {
+      "time": 160.597,
+      "type": "spike"
+    },
+    {
+      "time": 161.515,
+      "type": "spike"
+    },
+    {
+      "time": 162.443,
+      "type": "spike"
+    },
+    {
+      "time": 163.36,
+      "type": "spike"
+    },
+    {
+      "time": 164.288,
+      "type": "spike"
+    },
+    {
+      "time": 165.205,
+      "type": "spike"
+    },
+    {
+      "time": 166.133,
+      "type": "spike"
+    },
+    {
+      "time": 167.051,
+      "type": "spike"
+    },
+    {
+      "time": 167.979,
+      "type": "spike"
+    }
+  ]
+}
