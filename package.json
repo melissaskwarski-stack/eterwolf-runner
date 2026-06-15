@@ -1,0 +1,33 @@
+{
+  "name": "eterwolf-runner",
+  "version": "1.0.0",
+  "description": "A one-tap auto-runner built with Phaser 3. Phase 1: core run mechanic.",
+  "main": "index.html",
+  "scripts": {
+    "build-sprites": "node scripts/build-sprites.mjs",
+    "predev": "node scripts/build-sprites.mjs",
+    "dev": "vite --host",
+    "prebuild": "node scripts/build-sprites.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/melissaskwarski-stack/eterwolf-runner.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/melissaskwarski-stack/eterwolf-runner/issues"
+  },
+  "homepage": "https://github.com/melissaskwarski-stack/eterwolf-runner#readme",
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.1",
+    "vite": "^8.0.16"
+  }
+}

@@ -1,0 +1,103 @@
+// Build step: prepares web-ready assets for the game. Runs automatically before
+// `dev` and `build` via npm predev/prebuild hooks.
+//   1. Character GIFs        → PNG sprite sheets (Phaser can't read GIFs)
+//   2. jump-run / jump-short → resized single-frame poses
+//   3. Obstacle sprites      → trimmed, web-safe-named PNGs (the clean singles)
+//   4. Backgrounds           → downscaled for fast mobile loads
+//   5. Level JSON            → public/levels/
+//   6. Song                  → public/audio/ (web-safe filename)
+
+import sharp from 'sharp';
+import { mkdir, writeFile, copyFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const spritesOut = path.join(root, 'public', 'sprites');
+const bgOut = path.join(root, 'public', 'bg');
+const audioOut = path.join(root, 'public', 'audio');
+const levelsOut = path.join(root, 'public', 'levels');
+
+for (const dir of [spritesOut, bgOut, audioOut, levelsOut]) {
+  await mkdir(dir, { recursive: true });
+}
+
+// ── 1. Character GIFs → sprite strips ────────────────────────────────────────
+// running = run loop, jump-high = jump (velocity-driven), dead = death,
+// victory-dance = win screen.
+const GIFS = ['running', 'jump-high', 'dead', 'victory-dance'];
+const manifest = {};
+
+for (const name of GIFS) {
+  const input = path.join(root, `${name}.gif`);
+  const meta = await sharp(input, { animated: true }).metadata();
+  const frameWidth = meta.width;
+  const frameHeight = meta.pageHeight;
+  const frameCount = meta.pages;
+
+  const { data, info } = await sharp(input, { animated: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  await sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } })
+    .png()
+    .toFile(path.join(spritesOut, `${name}.png`));
+
+  manifest[name] = { frameWidth, frameHeight, frameCount };
+  console.log(`  gif  ${name}: ${frameCount} frames @ ${frameWidth}x${frameHeight}`);
+}
+
+// ── 3. Obstacle sprites — the clean single assets, trimmed + web-safe named ────
+// Source files have spaces / unsafe names; map them to stable keys the game
+// loads. `.trim()` removes the transparent canvas margin so scaling + hitboxes
+// are tight and predictable.
+const OBSTACLES = [
+  { src: 'spike.png',        key: 'spike' },       // death — gold spike
+  { src: '3 spikes.png',     key: 'spikes3' },     // death — wide triple
+  { src: 'small cactus.png', key: 'cactus-sm' },   // death — short cactus
+  { src: 'tall-cactus.png',  key: 'cactus-tall' }, // death — tall cactus
+  { src: 'block.png',        key: 'block' },        // platform — 1 high
+  { src: '3d-block.png',     key: 'block3d' },      // platform — stacked
+];
+
+for (const { src, key } of OBSTACLES) {
+  const img = sharp(path.join(root, src)).trim();
+  const out = await img.png().toBuffer({ resolveWithObject: true });
+  await writeFile(path.join(spritesOut, `${key}.png`), out.data);
+  console.log(`  obs  ${key}: ${out.info.width}x${out.info.height} (trimmed)`);
+}
+
+// ── 4. Backgrounds → downscaled (originals are ~2MB each; too heavy for mobile)─
+for (let i = 1; i <= 5; i++) {
+  await sharp(path.join(root, `background-${i}.png`))
+    .resize({ height: 512 }) // game renders them at 450px tall anyway
+    .png({ quality: 90 })
+    .toFile(path.join(bgOut, `background-${i}.png`));
+  console.log(`  bg   background-${i}: downscaled to 512h`);
+}
+
+// ── 4b. Walking platform → trimmed + sized to the ground band, tiles in-game ───
+// (keep the height in sync with WORLD.GROUND_HEIGHT in src/config.js)
+await sharp(path.join(root, 'platform.png'))
+  .trim()
+  .resize({ height: 96 })
+  .png()
+  .toFile(path.join(spritesOut, 'platform.png'));
+console.log('  ground: platform.png trimmed + sized to 96h');
+
+// ── 5. Level JSON → served path /levels/ ──────────────────────────────────────
+await copyFile(
+  path.join(root, 'desert-code-in-d.json'),
+  path.join(levelsOut, 'desert-code-in-d.json')
+);
+console.log('  level: desert-code-in-d.json copied');
+
+// ── 6. Song → web-safe filename ───────────────────────────────────────────────
+await copyFile(
+  path.join(root, 'desert-code-in-d#.mp3'),
+  path.join(audioOut, 'desert-code-in-d.mp3')
+);
+console.log('  audio: desert-code-in-d.mp3 copied');
+
+await writeFile(path.join(spritesOut, 'sprites.json'), JSON.stringify(manifest, null, 2));
+console.log('Asset build complete.');
