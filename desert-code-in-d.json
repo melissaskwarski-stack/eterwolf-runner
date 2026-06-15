@@ -5,14 +5,14 @@
   "pixelsPerSecond": 430,
   "duration": 171.6,
   "world": "desert-sunset",
-  "graceSeconds": 9.0,
+  "graceSeconds": 9,
   "obstacles": [
     {
       "time": 9.5,
       "type": "spike"
     },
     {
-      "time": 12.0,
+      "time": 12,
       "type": "spike"
     },
     {
@@ -116,7 +116,7 @@
       "type": "spike"
     },
     {
-      "time": 58.0,
+      "time": 58,
       "type": "spike"
     },
     {
@@ -140,7 +140,7 @@
       "type": "spike"
     },
     {
-      "time": 66.0,
+      "time": 66,
       "type": "spike"
     },
     {
@@ -156,12 +156,12 @@
       "type": "spike"
     },
     {
-      "time": 78.0,
+      "time": 78,
       "type": "block",
       "height": 1
     },
     {
-      "time": 84.0,
+      "time": 84,
       "type": "block",
       "height": 1
     },
@@ -265,7 +265,7 @@
       "width": 1
     },
     {
-      "time": 108.0,
+      "time": 108,
       "type": "spike"
     },
     {
@@ -309,12 +309,12 @@
       "type": "spike"
     },
     {
-      "time": 122.0,
+      "time": 122,
       "type": "block",
       "height": 1
     },
     {
-      "time": 126.0,
+      "time": 126,
       "type": "gap",
       "width": 1
     },
@@ -335,7 +335,7 @@
       "type": "spike"
     },
     {
-      "time": 132.0,
+      "time": 132,
       "type": "spike"
     },
     {
@@ -363,7 +363,7 @@
       "type": "spike"
     },
     {
-      "time": 140.0,
+      "time": 140,
       "type": "block",
       "height": 1
     },
@@ -410,16 +410,34 @@
       "type": "spike"
     },
     {
-      "time": 150.0,
-      "type": "spike"
+      "time": 150,
+      "type": "block",
+      "height": 1,
+      "label": "beat-platform-1"
     },
     {
-      "time": 150.443,
-      "type": "spike"
+      "time": 150.23,
+      "type": "gap",
+      "width": 1,
+      "label": "beat-gap-1"
+    },
+    {
+      "time": 150.46,
+      "type": "block",
+      "height": 1,
+      "label": "beat-platform-2"
+    },
+    {
+      "time": 150.69,
+      "type": "gap",
+      "width": 1,
+      "label": "beat-gap-2"
     },
     {
       "time": 150.92,
-      "type": "spike"
+      "type": "block",
+      "height": 1,
+      "label": "beat-platform-3"
     },
     {
       "time": 151.371,
@@ -434,7 +452,7 @@
       "type": "spike"
     },
     {
-      "time": 156.0,
+      "time": 156,
       "type": "block",
       "height": 1
     },

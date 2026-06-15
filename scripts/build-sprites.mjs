@@ -52,12 +52,15 @@ for (const name of GIFS) {
 // loads. `.trim()` removes the transparent canvas margin so scaling + hitboxes
 // are tight and predictable.
 const OBSTACLES = [
-  { src: 'spike.png',        key: 'spike' },       // death — gold spike
-  { src: '3 spikes.png',     key: 'spikes3' },     // death — wide triple
-  { src: 'small cactus.png', key: 'cactus-sm' },   // death — short cactus
-  { src: 'tall-cactus.png',  key: 'cactus-tall' }, // death — tall cactus
-  { src: 'block.png',        key: 'block' },        // platform — 1 high
-  { src: '3d-block.png',     key: 'block3d' },      // platform — stacked
+  { src: 'spike.png',         key: 'spike' },          // death — gold spike
+  { src: '3 spikes.png',      key: 'spikes3' },        // death — wide triple
+  { src: 'small cactus.png',  key: 'cactus-sm' },      // death — short cactus
+  { src: 'tall-cactus.png',   key: 'cactus-tall' },    // death — tall cactus
+  { src: 'cluster-spikes.png', key: 'spikes-cluster' }, // death — spike cluster
+  { src: 'pink-spike.png',    key: 'pink-spike' },     // death — climax pit hazard
+  { src: 'block.png',         key: 'block' },          // platform — 1 high
+  { src: 'meduim platform.png', key: 'platmed' },      // platform — medium pillar (h2)
+  { src: 'large platform.png', key: 'platlarge' },     // platform — large pillar (h3)
 ];
 
 for (const { src, key } of OBSTACLES) {
@@ -76,14 +79,15 @@ for (let i = 1; i <= 5; i++) {
   console.log(`  bg   background-${i}: downscaled to 512h`);
 }
 
-// ── 4b. Walking platform → trimmed + sized to the ground band, tiles in-game ───
-// (keep the height in sync with WORLD.GROUND_HEIGHT in src/config.js)
-await sharp(path.join(root, 'platform.png'))
+// ── 4b. Ground tile → platform-one-block, trimmed + sized to the ground band ───
+// Tiles seamlessly in-game (single repeating block). Also used for the climax
+// platform tops. Height in sync with WORLD.GROUND_HEIGHT in src/config.js.
+await sharp(path.join(root, 'platform-one-block.png'))
   .trim()
   .resize({ height: 96 })
   .png()
-  .toFile(path.join(spritesOut, 'platform.png'));
-console.log('  ground: platform.png trimmed + sized to 96h');
+  .toFile(path.join(spritesOut, 'platblock.png'));
+console.log('  ground: platform-one-block → platblock (96h)');
 
 // ── 5. Level JSON → served path /levels/ ──────────────────────────────────────
 await copyFile(

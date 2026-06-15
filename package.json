@@ -9,7 +9,8 @@
     "dev": "vite --host",
     "prebuild": "node scripts/build-sprites.mjs",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "build:html": "node scripts/build-sprites.mjs && node scripts/build-standalone.mjs"
   },
   "repository": {
     "type": "git",

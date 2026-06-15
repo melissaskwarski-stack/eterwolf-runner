@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME, WORLD, PLAYER, HAZARD, BLOCK, GAP, DEATH, LEVEL, BG, AUDIO, INPUT } from '../config.js';
+import { GAME, WORLD, PLAYER, HAZARD, BLOCK, GAP, CLIMAX, DEATH, LEVEL, BG, AUDIO, INPUT, DEBUG } from '../config.js';
 
 const BEST_KEY = 'eterwolf:desert-code-in-d:best';
 
@@ -14,19 +14,19 @@ export class GameScene extends Phaser.Scene {
     this.load.spritesheet('run', 'sprites/running.png', f);
     this.load.spritesheet('die', 'sprites/dead.png', f);
     this.load.spritesheet('victory', 'sprites/victory-dance.png', f);
-    this.load.spritesheet('jumphi', 'sprites/jump-high.png', f); // jump (velocity-driven)
-    this.load.image('platform', 'sprites/platform.png'); // tiling ground
+    this.load.spritesheet('jumphi', 'sprites/jump-high.png', f);
 
-    // Obstacle singles (clean, trimmed by the build step).
-    for (const key of ['spike', 'spikes3', 'cactus-sm', 'cactus-tall', 'block', 'block3d']) {
+    // Ground tile + climax platform tops (same texture).
+    this.load.image('platblock', 'sprites/platblock.png');
+    // Elevated platform pillars (stair art) + obstacles.
+    for (const key of [
+      'platmed', 'platlarge',
+      'spike', 'spikes3', 'cactus-sm', 'cactus-tall', 'spikes-cluster', 'pink-spike', 'block',
+    ]) {
       this.load.image(key, `sprites/${key}.png`);
     }
 
-    // Backgrounds + level + song.
-    for (let i = 0; i < BG.KEYS.length; i++) {
-      this.load.image(BG.KEYS[i], `bg/background-${i + 1}.png`);
-    }
-    this.load.image(BG.FINALE, 'bg/background-5.png');
+    for (const key of BG.KEYS) this.load.image(key, `bg/background-${key.slice(2)}.png`);
     this.load.json(LEVEL.KEY, LEVEL.URL);
     this.load.audio(AUDIO.SONG_KEY, AUDIO.SONG_URL);
   }
@@ -36,8 +36,8 @@ export class GameScene extends Phaser.Scene {
     const level = this.cache.json.get(LEVEL.KEY);
     this.pps = level.pixelsPerSecond;
     this.duration = level.duration;
-    this.grace = level.graceSeconds ?? 2;
-    this.obstacles = level.obstacles.map((o) => ({ ...o })); // fresh copies
+    this.bpm = level.bpm || 130.8;
+    this.obstacles = level.obstacles.map((o) => ({ ...o }));
     this.assignVisuals();
 
     this.groundTop = GAME.HEIGHT - WORLD.GROUND_HEIGHT;
@@ -49,23 +49,22 @@ export class GameScene extends Phaser.Scene {
     this.curT = 0;
     this.lastT = 0;
     this.onBlock = false;
+    this._climaxDone = false;
     this.lastJumpPressedAt = -Infinity;
     this.lastOnGroundAt = -Infinity;
     this._pose = null;
     this._airFrame = -1;
-    this.offsetMs = INPUT.OFFSET_MS; // live-tweakable for touch latency
+    this.offsetMs = INPUT.OFFSET_MS;
 
-    // Attempt counter — increments every run (survives restarts via the registry,
-    // resets on a full page reload).
     this.attempts = (this.registry.get('attempts') || 0) + 1;
     this.registry.set('attempts', this.attempts);
 
     this.makeAnims();
     this.createBackgrounds();
 
-    // --- Ground (tiled gold-meander platform art) ---------------------------
+    // --- Ground (tiled platform-one-block art) ------------------------------
     this.ground = this.add
-      .tileSprite(0, this.groundTop, GAME.WIDTH, WORLD.GROUND_HEIGHT, 'platform')
+      .tileSprite(0, this.groundTop, GAME.WIDTH, WORLD.GROUND_HEIGHT, 'platblock')
       .setOrigin(0, 0)
       .setDepth(-5);
 
@@ -93,6 +92,10 @@ export class GameScene extends Phaser.Scene {
     // --- Input --------------------------------------------------------------
     this.input.on('pointerdown', this.onPress, this);
     this.jumpKeys = this.input.keyboard.addKeys('SPACE,UP,W');
+    this.input.keyboard.on('keydown-D', () => {
+      this.debugOn = !this.debugOn;
+      this.debugText.setVisible(this.debugOn);
+    });
 
     this.setupMusic();
     this.buildHud();
@@ -100,26 +103,23 @@ export class GameScene extends Phaser.Scene {
 
   // ===========================================================================
   update(_time, delta) {
-    if (this.won) return;
-    if (this.isDead) return;
+    if (this.won || this.isDead) return;
 
     this.elapsed += delta;
 
-    // The song is the clock. Everything renders off music.seek (BRIEF §3).
-    const t = this.music && this.music.isPlaying ? this.music.seek : 0;
+    // The song is the clock. Obstacles render off music.seek every frame.
+    const playing = this.music && this.music.isPlaying;
+    const t = playing ? this.music.seek : 0;
     if (t > 0) this.started = true;
     this.curT = t;
 
-    // Scroll ground + backgrounds in lockstep with the music.
     this.ground.tilePositionX = t * this.pps;
     this.scrollBackgrounds(t);
 
-    // Position every obstacle from seek, and resolve collisions.
     this.onBlock = false;
     this.positionObstacles(t);
-    if (this.isDead) return; // a collision may have killed us this frame
+    if (this.isDead) return;
 
-    // --- Jump (buffer + coyote) --------------------------------------------
     const grounded = this.player.body.onFloor() || this.onBlock;
     if (grounded) this.lastOnGroundAt = this.elapsed;
 
@@ -138,27 +138,43 @@ export class GameScene extends Phaser.Scene {
     this.updatePose();
     this.updateHud(t);
 
-    // --- Win ----------------------------------------------------------------
-    const songEnded = this.started && !this.music.isPlaying && this.lastT >= this.duration - 2;
+    // Climax cleared — survived past the 3-platform hop → celebrate.
+    if (!this._climaxDone && this.started && t >= CLIMAX.REWARD_AT && this.lastT >= CLIMAX.END - 0.4) {
+      this._climaxDone = true;
+      this.cameras.main.shake(170, 0.007);
+      this.cameras.main.flash(180, 255, 120, 210); // pink burst
+      this.popText('NICE!', '#ff7bd6');
+    }
+
+    if (this.debugOn) {
+      const beat = t / (60 / this.bpm);
+      this.debugText.setText(`seek ${t.toFixed(2)}s  beat ${beat.toFixed(2)}  ${playing ? '♪' : '—'}`);
+    }
+
+    const songEnded = this.started && !playing && this.lastT >= this.duration - 2;
     if (t >= this.duration - 0.25 || songEnded) this.win();
     this.lastT = Math.max(this.lastT, t);
   }
 
   // ===========================================================================
-  // Decide each obstacle's texture/size once (stable across the per-frame
-  // seek re-derivation and across restarts).
   assignVisuals() {
     const obs = this.obstacles;
     for (let i = 0; i < obs.length; i++) {
       const o = obs[i];
-      if (o.type === 'spike') {
-        const gapToNext = obs[i + 1] ? obs[i + 1].time - o.time : 99;
-        // Wide triple only where there's comfortable spacing, so it stays fair.
-        o.key = gapToNext > 1.4 && i % 6 === 5 ? 'spikes3' : HAZARD.SINGLE_KEYS[i % HAZARD.SINGLE_KEYS.length];
-      } else if (o.type === 'block') {
-        o.key = (o.height ?? 1) >= 2 ? 'block3d' : 'block';
-      }
+      if (o.type !== 'spike') continue;
+      const gapToNext = obs[i + 1] ? obs[i + 1].time - o.time : 99;
+      if (gapToNext > 1.4 && i % 6 === 5) o.key = i % 2 ? 'spikes3' : 'cluster';
+      else o.key = HAZARD.SINGLE_KEYS[i % HAZARD.SINGLE_KEYS.length];
     }
+  }
+
+  // Art for a block/platform by height + label.
+  blockArt(o) {
+    if (o.label && o.label.startsWith('beat-platform')) return 'platblock';
+    const h = o.height ?? 1;
+    if (h >= 3) return 'platlarge';
+    if (h === 2) return 'platmed';
+    return 'block';
   }
 
   createObstacleObjects() {
@@ -166,22 +182,26 @@ export class GameScene extends Phaser.Scene {
     for (const o of this.obstacles) {
       if (o.type === 'gap') {
         o.dispW = GAP.UNIT_W * (o.width ?? 1);
-        const pit = this.add
-          .rectangle(0, gt, o.dispW, WORLD.GROUND_HEIGHT + 2, GAP.COLOR)
-          .setOrigin(0.5, 0)
-          .setDepth(-4)
-          .setVisible(false);
+        const pit = this.add.rectangle(0, 0, o.dispW, WORLD.GROUND_HEIGHT + 2, GAP.COLOR).setOrigin(0.5, 0);
         pit.setStrokeStyle(3, GAP.EDGE);
-        o.go = pit;
+        const isClimax = o.label && o.label.startsWith('beat-gap');
+        if (isClimax) {
+          // pink-spike hazard sitting in the pit — "you fell" punish.
+          const hz = this.add.image(0, WORLD.GROUND_HEIGHT, 'pink-spike').setOrigin(0.5, 1);
+          hz.setScale((o.dispW * 0.85) / hz.width);
+          o.go = this.add.container(0, gt, [pit, hz]).setDepth(-4).setVisible(false);
+        } else {
+          o.go = this.add.container(0, gt, [pit]).setDepth(-4).setVisible(false);
+        }
       } else if (o.type === 'block') {
-        const img = this.add.image(0, gt, o.key).setOrigin(0.5, 1).setDepth(0).setVisible(false);
+        const art = this.blockArt(o);
+        const img = this.add.image(0, gt, art).setOrigin(0.5, 1).setDepth(0).setVisible(false);
         o.dispH = BLOCK.UNIT_H * (o.height ?? 1);
         img.setScale(o.dispH / img.height);
         if (img.displayWidth > BLOCK.MAX_W) img.scaleX = BLOCK.MAX_W / img.width;
         o.colW = Math.min(img.displayWidth, BLOCK.MAX_W) * (1 - BLOCK.INSET_SIDE * 2);
         o.go = img;
       } else {
-        // death hazard
         const v = HAZARD.VARIANTS[o.key] ?? HAZARD.VARIANTS.spike;
         const img = this.add.image(0, gt, v.tex).setOrigin(0.5, 1).setDepth(0).setVisible(false);
         img.setScale(v.h / img.height);
@@ -193,43 +213,38 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  // Re-derive every obstacle's x from the song time, then resolve collisions
-  // for the ones near the player. Pure function of `t` → can never drift.
+  // Pure function of `t` (music.seek). No offset, no accumulation → never drifts.
   positionObstacles(t) {
     const gt = this.groundTop;
-    const tAdj = t - this.offsetMs / 1000; // +offset → obstacles arrive later
     const pb = this.player.body;
 
     for (const o of this.obstacles) {
-      const x = PLAYER.X + (o.time - tAdj) * this.pps;
-      const onScreen = x > -200 && x < GAME.WIDTH + 200;
+      const x = PLAYER.X + (o.time - t) * this.pps;
+      const onScreen = x > -220 && x < GAME.WIDTH + 220;
       o.go.setVisible(onScreen);
       if (!onScreen) continue;
       o.go.x = x;
 
-      if (Math.abs(x - PLAYER.X) > 260) continue; // only the player's neighbourhood
+      if (Math.abs(x - PLAYER.X) > 260) continue;
 
       if (o.type === 'gap') {
         const half = o.dispW / 2;
-        const onMainGround = this.player.body.onFloor() && !this.onBlock;
+        const onMainGround = pb.onFloor() && !this.onBlock;
         if (onMainGround && pb.right > x - half && pb.left < x + half) return this.die();
       } else if (o.type === 'block') {
         const half = o.colW / 2;
         const top = gt - o.dispH;
-        const hOverlap = pb.right > x - half && pb.left < x + half;
-        if (hOverlap) {
+        if (pb.right > x - half && pb.left < x + half) {
           if (pb.bottom <= top + BLOCK.LAND_TOL && pb.velocity.y >= 0) {
-            // Land on / ride the top.
             this.player.y = top;
             pb.setVelocityY(0);
             this.onBlock = true;
             this.lastOnGroundAt = this.elapsed;
           } else if (pb.bottom > top + BLOCK.LAND_TOL) {
-            return this.die(); // ran into the side
+            return this.die();
           }
         }
       } else {
-        // death hazard — AABB overlap with inset hitbox
         const half = o.hitW / 2;
         const top = gt - o.hitH;
         if (pb.right > x - half && pb.left < x + half && pb.bottom > top) return this.die();
@@ -263,14 +278,12 @@ export class GameScene extends Phaser.Scene {
       }
       return;
     }
-    // Airborne: drive the jump-high frames from vertical velocity so the pose
-    // tracks the arc (launch → rise → apex → drop → land-ready).
     let fr;
-    if (vy < -500) fr = 3; // launching up
-    else if (vy < -150) fr = 4; // rising
-    else if (vy < 150) fr = 5; // apex
-    else if (vy < 500) fr = 6; // starting to drop
-    else fr = 7; // dropping to land
+    if (vy < -500) fr = 3;
+    else if (vy < -150) fr = 4;
+    else if (vy < 150) fr = 5;
+    else if (vy < 500) fr = 6;
+    else fr = 7;
     if (this._pose !== 'air' || this._airFrame !== fr) {
       this._pose = 'air';
       this._airFrame = fr;
@@ -286,15 +299,13 @@ export class GameScene extends Phaser.Scene {
     this.recordBest(this.curT / this.duration);
 
     this.physics.pause();
-    this.player.setTexture('run'); // restore spritesheet so 'die' can play
+    this.player.setTexture('run');
     this.player.play('die');
     this.cameras.main.shake(180, 0.012);
     this.cameras.main.flash(120, 196, 66, 22);
     if (this.music && this.music.isPlaying) this.music.stop();
 
-    const pct = Math.floor((this.curT / this.duration) * 100);
-    this.flashText(`${pct}%`);
-
+    this.popText(`${Math.floor((this.curT / this.duration) * 100)}%`, '#ffe9b0');
     this.time.delayedCall(DEATH.RESTART_MS, () => this.scene.restart());
   }
 
@@ -306,10 +317,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
 
     for (const o of this.obstacles) o.go.setVisible(false);
-    this.bgFinale.setAlpha(1);
+    this.bgLayers.forEach((im, k) => im.setAlpha(k === this.bgLayers.length - 1 ? 1 : 0));
     this.hint?.setVisible(false);
 
-    // Eterwolf dances centre-stage.
     this.player.body.setAllowGravity(false);
     this.player.setVelocity(0, 0);
     this.player.setPosition(GAME.WIDTH / 2, GAME.HEIGHT / 2 + 50);
@@ -342,7 +352,6 @@ export class GameScene extends Phaser.Scene {
 
   // ===========================================================================
   buildHud() {
-    // Progress bar (doubles as the song timeline — BRIEF §2).
     this.add.rectangle(0, 0, GAME.WIDTH, 8, 0x000000, 0.35).setOrigin(0, 0).setScrollFactor(0).setDepth(100);
     this.progressFill = this.add
       .rectangle(0, 0, 0, 8, 0xffe9b0, 0.95)
@@ -365,14 +374,22 @@ export class GameScene extends Phaser.Scene {
       .setScrollFactor(0)
       .setDepth(101);
 
+    this.debugOn = DEBUG.SHOW_SEEK;
+    this.debugText = this.add
+      .text(GAME.WIDTH / 2, 22, '', { ...style, fontSize: '14px', color: '#8ff0ff' })
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0)
+      .setDepth(110)
+      .setVisible(this.debugOn);
+
     this.hint = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT / 2 - 70, 'TAP / SPACE — jump', {
+      .text(GAME.WIDTH / 2, GAME.HEIGHT / 2 - 70, 'TAP / SPACE — jump   (press D for sync debug)', {
         ...style,
-        fontSize: '22px',
+        fontSize: '18px',
       })
       .setOrigin(0.5)
       .setDepth(101);
-    this.tweens.add({ targets: this.hint, alpha: 0, delay: 2600, duration: 700 });
+    this.tweens.add({ targets: this.hint, alpha: 0, delay: 3000, duration: 700 });
   }
 
   updateHud(t) {
@@ -381,16 +398,13 @@ export class GameScene extends Phaser.Scene {
     this.pctText.setText(`${Math.floor(pct * 100)}%`);
   }
 
-  flashText(msg) {
+  popText(msg, color) {
     const t = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT / 2 - 40, msg, {
-        fontFamily: 'monospace',
-        fontSize: '48px',
-        color: '#ffe9b0',
-      })
+      .text(GAME.WIDTH / 2, GAME.HEIGHT / 2 - 40, msg, { fontFamily: 'monospace', fontSize: '48px', color })
       .setOrigin(0.5)
+      .setScrollFactor(0)
       .setDepth(120);
-    this.tweens.add({ targets: t, scale: 1.3, alpha: 0, duration: DEATH.RESTART_MS });
+    this.tweens.add({ targets: t, scale: 1.3, alpha: 0, duration: 700, onComplete: () => t.destroy() });
   }
 
   bigText(y, msg, size, color) {
@@ -402,35 +416,29 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ===========================================================================
+  // Backgrounds crossfade between song sections — full-screen cover, no seams.
   createBackgrounds() {
-    this.bgImgs = [];
-    this.bgOffsets = [];
-    let cum = 0;
-    for (const key of BG.KEYS) {
-      const img = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(-20);
-      img.setScale(GAME.HEIGHT / img.height);
-      this.bgImgs.push(img);
-      this.bgOffsets.push(cum);
-      cum += img.displayWidth;
-    }
-    this.bgTotal = cum;
-
-    this.bgFinale = this.add.image(0, 0, BG.FINALE).setOrigin(0, 0).setDepth(-15).setAlpha(0);
-    this.bgFinale.setScale(GAME.HEIGHT / this.bgFinale.height);
-    if (this.bgFinale.displayWidth < GAME.WIDTH) this.bgFinale.scaleX = GAME.WIDTH / this.bgFinale.width;
+    this.bgLayers = BG.KEYS.map((key, i) => {
+      const img = this.add.image(GAME.WIDTH / 2, GAME.HEIGHT / 2, key).setDepth(-20);
+      const s = Math.max(GAME.WIDTH / img.width, GAME.HEIGHT / img.height);
+      img.setScale(s).setAlpha(i === 0 ? 1 : 0);
+      return img;
+    });
   }
 
   scrollBackgrounds(t) {
-    const scroll = t * this.pps * BG.SCROLL_FACTOR;
-    const off = ((scroll % this.bgTotal) + this.bgTotal) % this.bgTotal;
-    for (let i = 0; i < this.bgImgs.length; i++) {
-      let x = this.bgOffsets[i] - off;
-      if (x + this.bgImgs[i].displayWidth < 0) x += this.bgTotal; // wrap to the right
-      this.bgImgs[i].x = x;
-    }
-    if (t >= BG.OUTRO_START) {
-      const a = Phaser.Math.Clamp((t - BG.OUTRO_START) / (this.duration - BG.OUTRO_START), 0, 1);
-      this.bgFinale.setAlpha(a);
+    const starts = BG.SECTIONS;
+    let i = 0;
+    while (i + 1 < starts.length && t >= starts[i + 1]) i++;
+    for (const im of this.bgLayers) im.setAlpha(0);
+    this.bgLayers[i].setAlpha(1);
+    if (i + 1 < starts.length) {
+      const next = starts[i + 1];
+      if (t > next - BG.XFADE) {
+        const f = Phaser.Math.Clamp((t - (next - BG.XFADE)) / BG.XFADE, 0, 1);
+        this.bgLayers[i].setAlpha(1 - f);
+        this.bgLayers[i + 1].setAlpha(f);
+      }
     }
   }
 
