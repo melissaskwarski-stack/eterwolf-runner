@@ -64,10 +64,14 @@ const OBSTACLES = [
 ];
 
 for (const { src, key } of OBSTACLES) {
-  const img = sharp(path.join(root, src)).trim();
+  // Trim transparent margin, then cap to 220px — these render at ≤132px, so the
+  // original 1000px+ PNGs just waste file size and (badly) mobile GPU memory.
+  const img = sharp(path.join(root, src))
+    .trim()
+    .resize({ width: 220, height: 220, fit: 'inside', withoutEnlargement: true });
   const out = await img.png().toBuffer({ resolveWithObject: true });
   await writeFile(path.join(spritesOut, `${key}.png`), out.data);
-  console.log(`  obs  ${key}: ${out.info.width}x${out.info.height} (trimmed)`);
+  console.log(`  obs  ${key}: ${out.info.width}x${out.info.height} (trimmed + capped)`);
 }
 
 // ── 4. Backgrounds → downscaled, with a soft left-edge fade on the looping ─────

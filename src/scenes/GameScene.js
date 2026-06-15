@@ -40,6 +40,7 @@ export class GameScene extends Phaser.Scene {
     this.bpm = level.bpm || 130.8;
     this.obstacles = level.obstacles.map((o) => ({ ...o }));
     this.assignVisuals();
+    this.firstObstacleT = Math.min(...this.obstacles.map((o) => o.time));
 
     this.groundTop = GAME.HEIGHT - WORLD.GROUND_HEIGHT;
 
@@ -51,6 +52,7 @@ export class GameScene extends Phaser.Scene {
     this.lastT = 0;
     this.onBlock = false;
     this._climaxDone = false;
+    this._clockBase = null;
     this.lastJumpPressedAt = -Infinity;
     this.lastOnGroundAt = -Infinity;
     this._pose = null;
@@ -108,10 +110,21 @@ export class GameScene extends Phaser.Scene {
 
     this.elapsed += delta;
 
-    // The song is the clock. Obstacles render off music.seek every frame.
+    // The song is the clock (music.seek). But if audio is locked/muted/failed
+    // (common on phones until you tap), fall back to game time once the run has
+    // started — so the level always plays and never freezes waiting on audio.
     const playing = this.music && this.music.isPlaying;
-    const t = playing ? this.music.seek : 0;
-    if (t > 0) this.started = true;
+    let t;
+    if (playing) {
+      t = this.music.seek;
+      this.started = true;
+      this._clockBase = null;
+    } else if (this.started) {
+      if (this._clockBase == null) this._clockBase = this.elapsed - this.curT * 1000;
+      t = (this.elapsed - this._clockBase) / 1000;
+    } else {
+      t = 0;
+    }
     this.curT = t;
 
     this.ground.tilePositionX = t * this.pps;
@@ -138,6 +151,14 @@ export class GameScene extends Phaser.Scene {
 
     this.updatePose();
     this.updateHud(t);
+
+    // Intro countdown to the first obstacle.
+    if (this.started && t < this.firstObstacleT) {
+      const left = Math.max(0, Math.ceil(this.firstObstacleT - t));
+      this.readyText.setText(left <= 3 ? `GET READY  ${left}` : 'GET READY…');
+    } else if (this.readyText.text) {
+      this.readyText.setText('');
+    }
 
     // Climax cleared — survived past the 3-platform hop → celebrate.
     if (!this._climaxDone && this.started && t >= CLIMAX.REWARD_AT && this.lastT >= CLIMAX.END - 0.4) {
@@ -259,6 +280,7 @@ export class GameScene extends Phaser.Scene {
       this.scene.restart();
       return;
     }
+    this.started = true; // begin the run on first input (robust to muted/locked audio)
     this.lastJumpPressedAt = this.elapsed;
   }
 
@@ -391,6 +413,13 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(101);
     this.tweens.add({ targets: this.hint, alpha: 0, delay: 3000, duration: 700 });
+
+    // Countdown during the quiet intro so the obstacle-free start is clear.
+    this.readyText = this.add
+      .text(GAME.WIDTH / 2, GAME.HEIGHT / 2 + 8, '', { ...style, fontSize: '24px', color: '#ffd24a' })
+      .setOrigin(0.5)
+      .setScrollFactor(0)
+      .setDepth(101);
   }
 
   updateHud(t) {
