@@ -27,6 +27,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     for (const key of BG.KEYS) this.load.image(key, `bg/background-${key.slice(2)}.png`);
+    this.load.image(BG.FINALE, 'bg/background-5.png');
     this.load.json(LEVEL.KEY, LEVEL.URL);
     this.load.audio(AUDIO.SONG_KEY, AUDIO.SONG_URL);
   }
@@ -317,7 +318,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.pause();
 
     for (const o of this.obstacles) o.go.setVisible(false);
-    this.bgLayers.forEach((im, k) => im.setAlpha(k === this.bgLayers.length - 1 ? 1 : 0));
+    this.bgFinale.setAlpha(1);
     this.hint?.setVisible(false);
 
     this.player.body.setAllowGravity(false);
@@ -416,29 +417,36 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ===========================================================================
-  // Backgrounds crossfade between song sections — full-screen cover, no seams.
+  // Backgrounds tile end-to-end and scroll as a slow parallax loop.
   createBackgrounds() {
-    this.bgLayers = BG.KEYS.map((key, i) => {
-      const img = this.add.image(GAME.WIDTH / 2, GAME.HEIGHT / 2, key).setDepth(-20);
-      const s = Math.max(GAME.WIDTH / img.width, GAME.HEIGHT / img.height);
-      img.setScale(s).setAlpha(i === 0 ? 1 : 0);
-      return img;
-    });
+    this.bgImgs = [];
+    this.bgOffsets = [];
+    let cum = 0;
+    for (const key of BG.KEYS) {
+      const img = this.add.image(0, 0, key).setOrigin(0, 0).setDepth(-20);
+      img.setScale(GAME.HEIGHT / img.height);
+      this.bgImgs.push(img);
+      this.bgOffsets.push(cum);
+      cum += img.displayWidth;
+    }
+    this.bgTotal = cum;
+
+    this.bgFinale = this.add.image(0, 0, BG.FINALE).setOrigin(0, 0).setDepth(-15).setAlpha(0);
+    this.bgFinale.setScale(GAME.HEIGHT / this.bgFinale.height);
+    if (this.bgFinale.displayWidth < GAME.WIDTH) this.bgFinale.scaleX = GAME.WIDTH / this.bgFinale.width;
   }
 
   scrollBackgrounds(t) {
-    const starts = BG.SECTIONS;
-    let i = 0;
-    while (i + 1 < starts.length && t >= starts[i + 1]) i++;
-    for (const im of this.bgLayers) im.setAlpha(0);
-    this.bgLayers[i].setAlpha(1);
-    if (i + 1 < starts.length) {
-      const next = starts[i + 1];
-      if (t > next - BG.XFADE) {
-        const f = Phaser.Math.Clamp((t - (next - BG.XFADE)) / BG.XFADE, 0, 1);
-        this.bgLayers[i].setAlpha(1 - f);
-        this.bgLayers[i + 1].setAlpha(f);
-      }
+    const scroll = t * this.pps * BG.SCROLL_FACTOR;
+    const off = ((scroll % this.bgTotal) + this.bgTotal) % this.bgTotal;
+    for (let i = 0; i < this.bgImgs.length; i++) {
+      let x = this.bgOffsets[i] - off;
+      if (x + this.bgImgs[i].displayWidth < 0) x += this.bgTotal; // wrap to the right
+      this.bgImgs[i].x = x;
+    }
+    if (t >= BG.OUTRO_START) {
+      const a = Phaser.Math.Clamp((t - BG.OUTRO_START) / (this.duration - BG.OUTRO_START), 0, 1);
+      this.bgFinale.setAlpha(a);
     }
   }
 

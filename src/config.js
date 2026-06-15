@@ -82,12 +82,12 @@ export const LEVEL = {
   URL: 'levels/desert-code-in-d.json',
 };
 
-// Backgrounds crossfade between song sections (no horizontal seams). Each entry
-// is the second at which that background becomes dominant.
+// Backgrounds scroll end-to-end as a slow parallax loop behind the action.
 export const BG = {
-  KEYS: ['bg1', 'bg2', 'bg3', 'bg4', 'bg5'],
-  SECTIONS: [0, 58, 116, 145, 164],
-  XFADE: 3, // seconds of crossfade into the next section
+  KEYS: ['bg1', 'bg2', 'bg3', 'bg4'], // the looping desert vista
+  FINALE: 'bg5', // oasis/crystal scene — the ending backdrop
+  SCROLL_FACTOR: 0.3, // slow parallax behind the action
+  OUTRO_START: 165, // seconds — begin fading to the finale backdrop
 };
 
 export const AUDIO = {
