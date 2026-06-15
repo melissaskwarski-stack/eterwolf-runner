@@ -5,5 +5,6 @@ public/sprites/
 public/audio/
 public/bg/
 public/levels/
+.deploy/
 .DS_Store
 *.log
