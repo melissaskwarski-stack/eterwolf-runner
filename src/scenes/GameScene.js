@@ -417,7 +417,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   // ===========================================================================
-  // Backgrounds tile end-to-end and scroll as a slow parallax loop.
+  // Backgrounds scroll as a parallax loop. Each vista's left edge is faded
+  // (baked in the build step); laying them with that much overlap makes each one
+  // dissolve into the next while everything keeps moving — no hard seam.
   createBackgrounds() {
     this.bgImgs = [];
     this.bgOffsets = [];
@@ -427,7 +429,7 @@ export class GameScene extends Phaser.Scene {
       img.setScale(GAME.HEIGHT / img.height);
       this.bgImgs.push(img);
       this.bgOffsets.push(cum);
-      cum += img.displayWidth;
+      cum += img.displayWidth * (1 - BG.FADE_FRAC); // overlap by the fade width
     }
     this.bgTotal = cum;
 
@@ -440,9 +442,13 @@ export class GameScene extends Phaser.Scene {
     const scroll = t * this.pps * BG.SCROLL_FACTOR;
     const off = ((scroll % this.bgTotal) + this.bgTotal) % this.bgTotal;
     for (let i = 0; i < this.bgImgs.length; i++) {
+      const img = this.bgImgs[i];
       let x = this.bgOffsets[i] - off;
-      if (x + this.bgImgs[i].displayWidth < 0) x += this.bgTotal; // wrap to the right
-      this.bgImgs[i].x = x;
+      if (x + img.displayWidth < 0) x += this.bgTotal; // wrap to the right
+      img.x = x;
+      // Right-hand (incoming) vista draws on top so its faded left edge
+      // crossfades over the outgoing vista underneath.
+      img.setDepth(-20 + x * 0.00005);
     }
     if (t >= BG.OUTRO_START) {
       const a = Phaser.Math.Clamp((t - BG.OUTRO_START) / (this.duration - BG.OUTRO_START), 0, 1);

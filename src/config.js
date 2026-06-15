@@ -82,11 +82,13 @@ export const LEVEL = {
   URL: 'levels/desert-code-in-d.json',
 };
 
-// Backgrounds scroll end-to-end as a slow parallax loop behind the action.
+// Backgrounds scroll end-to-end as a slow parallax loop, overlapping by a soft
+// left-edge fade so each vista dissolves into the next (no hard seam).
 export const BG = {
   KEYS: ['bg1', 'bg2', 'bg3', 'bg4'], // the looping desert vista
   FINALE: 'bg5', // oasis/crystal scene — the ending backdrop
   SCROLL_FACTOR: 0.3, // slow parallax behind the action
+  FADE_FRAC: 0.1, // left-edge crossfade width (must match build-sprites.mjs)
   OUTRO_START: 165, // seconds — begin fading to the finale backdrop
 };
 

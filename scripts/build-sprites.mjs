@@ -70,13 +70,32 @@ for (const { src, key } of OBSTACLES) {
   console.log(`  obs  ${key}: ${out.info.width}x${out.info.height} (trimmed)`);
 }
 
-// ── 4. Backgrounds → downscaled (originals are ~2MB each; too heavy for mobile)─
+// ── 4. Backgrounds → downscaled, with a soft left-edge fade on the looping ─────
+// vistas (1–4) so each dissolves into the next while scrolling (no hard seam).
+// FADE_FRAC must match BG.FADE_FRAC in src/config.js.
+const BG_FADE_FRAC = 0.1;
 for (let i = 1; i <= 5; i++) {
-  await sharp(path.join(root, `background-${i}.png`))
+  const base = await sharp(path.join(root, `background-${i}.png`))
     .resize({ height: 512 }) // game renders them at 450px tall anyway
-    .png({ quality: 90 })
-    .toFile(path.join(bgOut, `background-${i}.png`));
-  console.log(`  bg   background-${i}: downscaled to 512h`);
+    .ensureAlpha()
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = base.info;
+  let out = sharp(base.data);
+  if (i <= 4) {
+    const fade = BG_FADE_FRAC.toFixed(4);
+    const mask = Buffer.from(
+      `<svg width="${W}" height="${H}"><defs>` +
+        `<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0">` +
+        `<stop offset="0" stop-color="#fff" stop-opacity="0"/>` +
+        `<stop offset="${fade}" stop-color="#fff" stop-opacity="1"/>` +
+        `<stop offset="1" stop-color="#fff" stop-opacity="1"/>` +
+        `</linearGradient></defs><rect width="${W}" height="${H}" fill="url(#g)"/></svg>`
+    );
+    out = out.composite([{ input: mask, blend: 'dest-in' }]);
+  }
+  await out.png({ quality: 90 }).toFile(path.join(bgOut, `background-${i}.png`));
+  console.log(`  bg   background-${i}: 512h${i <= 4 ? ' + left-edge fade' : ''}`);
 }
 
 // ── 4b. Ground tile → platform-one-block, trimmed + sized to the ground band ───
