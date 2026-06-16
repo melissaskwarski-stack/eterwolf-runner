@@ -29,7 +29,9 @@ export class GameScene extends Phaser.Scene {
     for (const key of BG.KEYS) this.load.image(key, `bg/background-${key.slice(2)}.png`);
     this.load.image(BG.FINALE, 'bg/background-5.png');
     this.load.json(LEVEL.KEY, LEVEL.URL);
-    this.load.audio(AUDIO.SONG_KEY, AUDIO.SONG_URL);
+    // NOTE: the song is intentionally NOT loaded here — it's fetched in the
+    // background (setupMusic) so the game renders immediately and never blocks
+    // on a slow/locked audio decode.
   }
 
   // ===========================================================================
@@ -497,20 +499,38 @@ export class GameScene extends Phaser.Scene {
   }
 
   setupMusic() {
-    this.music = this.registry.get('music');
-    if (!this.music) {
-      this.music = this.sound.add(AUDIO.SONG_KEY, { loop: false, volume: AUDIO.VOLUME });
-      this.registry.set('music', this.music);
+    // Background-load the song so create() never blocks on audio decode.
+    const existing = this.registry.get('music');
+    if (existing) {
+      this.music = existing;
+      this.music.stop();
+      this.tryStartMusic();
+      return;
     }
-    this.music.stop();
+    if (this.cache.audio.exists(AUDIO.SONG_KEY)) {
+      this.createMusic();
+      return;
+    }
+    this.load.audio(AUDIO.SONG_KEY, AUDIO.SONG_URL);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      if (!this.music && this.cache.audio.exists(AUDIO.SONG_KEY)) this.createMusic();
+    });
+    this.load.start();
+  }
 
+  createMusic() {
+    this.music = this.sound.add(AUDIO.SONG_KEY, { loop: false, volume: AUDIO.VOLUME });
+    this.registry.set('music', this.music);
+    this.tryStartMusic();
+  }
+
+  tryStartMusic() {
     const start = () => {
-      if (this.music && !this.music.isPlaying && !this.isDead && !this.won) this.music.play();
+      if (!this.music || this.music.isPlaying || this.isDead || this.won) return;
+      // Start at the current world time so a late-arriving song doesn't jump.
+      this.music.play({ seek: this.started ? Math.max(0, this.curT) : 0 });
     };
-    if (this.sound.locked) {
-      this.sound.once(Phaser.Sound.Events.UNLOCKED, start);
-    } else {
-      start();
-    }
+    if (this.sound.locked) this.sound.once(Phaser.Sound.Events.UNLOCKED, start);
+    else start();
   }
 }
