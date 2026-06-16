@@ -1,0 +1,22 @@
+{
+  "running": {
+    "frameWidth": 68,
+    "frameHeight": 68,
+    "frameCount": 8
+  },
+  "jump-high": {
+    "frameWidth": 68,
+    "frameHeight": 68,
+    "frameCount": 9
+  },
+  "dead": {
+    "frameWidth": 68,
+    "frameHeight": 68,
+    "frameCount": 7
+  },
+  "victory-dance": {
+    "frameWidth": 68,
+    "frameHeight": 68,
+    "frameCount": 7
+  }
+}
